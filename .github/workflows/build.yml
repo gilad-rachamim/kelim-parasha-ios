@@ -1,0 +1,40 @@
+name: build
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  simulator:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - run: xcodegen generate
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild -project Parasha.xcodeproj -scheme Parasha -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO build | tail -60
+      - name: Run in simulator
+        run: |
+          mkdir -p shots
+          DEVICE=$(xcrun simctl list devices available | grep -m1 -E '^ +iPhone' | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot "$DEVICE"
+          xcrun simctl bootstatus "$DEVICE" -b
+          xcrun simctl install "$DEVICE" build/Build/Products/Debug-iphonesimulator/Parasha.app
+          shot() { n=$1; shift; xcrun simctl terminate "$DEVICE" com.hakelim.parasha || true; xcrun simctl launch "$DEVICE" com.hakelim.parasha "$@"; sleep ${WAIT:-7}; xcrun simctl io "$DEVICE" screenshot shots/$n.png; }
+          WAIT=20 shot 1
+          shot 2 -seenGuide YES
+          shot 3 -seenGuide YES -shot card
+          shot 4 -seenGuide YES -shot topic
+          WAIT=20 shot 5 -seenGuide YES -shot kit
+          shot 6 -seenGuide YES -shot share -family $'אבא\nאמא\nנועה'
+          xcrun simctl ui "$DEVICE" appearance dark
+          shot 7 -seenGuide YES
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shots
+          path: shots

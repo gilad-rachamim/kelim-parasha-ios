@@ -1,0 +1,5 @@
+Info.plist
+*.xcodeproj
+build/
+shots/
+__pycache__/
