@@ -24,12 +24,18 @@ final class ParashaUITests: XCTestCase {
         add(a)
     }
 
+    // טקסט עם ערך משתנה מקבל תווי כיווניות בלתי נראים (U+2068), ולכן מתעלמים מתווי Cf
+    private func like(_ part: String) -> NSPredicate {
+        let p = part.map { NSRegularExpression.escapedPattern(for: String($0)) }.joined(separator: "\\p{Cf}*")
+        return NSPredicate(format: "label MATCHES %@", "(?s).*\(p).*")
+    }
+
     private func text(_ part: String) -> XCUIElement {
-        app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch
+        app.staticTexts.matching(like(part)).firstMatch
     }
 
     private func button(_ part: String) -> XCUIElement {
-        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch
+        app.buttons.matching(like(part)).firstMatch
     }
 
     private func has(_ part: String, _ wait: TimeInterval = 15) -> Bool { text(part).waitForExistence(timeout: wait) }
@@ -71,7 +77,7 @@ final class ParashaUITests: XCTestCase {
         XCTAssertTrue(has("קלף 3 מתוך 13"))
         tap(app.buttons["לקרוא את דבר התורה"].firstMatch)
         XCTAssertTrue(app.buttons["הקראה"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.sliders.firstMatch.exists || app.scrollViews.count > 0)
+        XCTAssertTrue(app.sliders.firstMatch.waitForExistence(timeout: 5), "text size slider missing from the topic sheet")
         XCTAssertTrue(has("השבועה של יוסף לאביו"))
         shot("2-topic")
         tap(app.buttons["הקראה"])
@@ -146,6 +152,7 @@ final class ParashaUITests: XCTestCase {
         XCTAssertTrue(app.buttons["הוספה"].exists)
         tap(button("מחלקים!"))
         XCTAssertTrue(has("השבת אומרים"), "nothing dealt")
+        for _ in 0..<4 where !button("שליחה למשפחה").exists { app.swipeUp() }
         XCTAssertTrue(button("שליחה למשפחה").waitForExistence(timeout: 5))
         shot("4-dealt")
         launch(reset: false)
