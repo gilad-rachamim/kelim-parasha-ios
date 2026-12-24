@@ -67,7 +67,7 @@ struct AllSheet: View {
     let pick: (Week) -> Void
     @Environment(\.dismiss) private var dismiss
     private var upcoming: [Week] {
-        let today = Week.iso.string(from: Date())
+        let today = Week.iso.string(from: Library.now)
         return Array(Library.weeks.filter { $0.date >= today }.prefix(54))
     }
     var body: some View {

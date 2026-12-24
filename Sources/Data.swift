@@ -56,8 +56,15 @@ enum Library {
             return c.count == 3 ? Week(date: c[0], slugs: c[1].split(separator: ",").map(String.init), name: c[2]) : nil
         }
     }()
+    /// היום; בבדיקות אפשר לקבוע תאריך
+    static var now: Date {
+        #if DEBUG
+        if let s = ProcessInfo.processInfo.environment["UITEST_DATE"], let d = Week.iso.date(from: s) { return d }
+        #endif
+        return Date()
+    }
     /// השבת הקרובה (שבת עצמה נחשבת)
-    static func current(_ now: Date = Date()) -> Week? {
+    static func current(_ now: Date = Library.now) -> Week? {
         let today = Week.iso.string(from: now)
         return weeks.first { $0.date >= today }
     }
