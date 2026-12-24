@@ -3,6 +3,7 @@ import SwiftUI
 /// המסך היחיד: "שולחן שבת" – קלפים על מפה, מחליקים מאחד לשני.
 struct TableView: View {
     @AppStorage("seenGuide") private var seenGuide = false
+    @Environment(\.dynamicTypeSize) private var typeSize
     @StateObject private var kit = Kit()
     @State private var week = Library.current()
     @State private var card = 0
@@ -152,7 +153,9 @@ struct TableView: View {
                     .frame(maxWidth: .infinity).padding(.vertical, 14)
                     .background(Color.gold, in: RoundedRectangle(cornerRadius: 18)).foregroundStyle(Color(red: 0.2, green: 0.1, blue: 0))
             }
-            HStack(spacing: 10) {
+            // בטקסט גדול הכפתורים זה מתחת לזה, כדי שלא ייחתכו
+            let row = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
+            row {
                 small("מי אומר מה?", "person.3.fill") { sheet = .share }
                 small("כל הפרשות", "books.vertical.fill") { sheet = .all }
             }
