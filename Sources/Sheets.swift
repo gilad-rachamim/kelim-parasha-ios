@@ -67,7 +67,7 @@ struct AllSheet: View {
     let pick: (Week) -> Void
     @Environment(\.dismiss) private var dismiss
     private var upcoming: [Week] {
-        let today = Week.iso.string(from: Date())
+        let today = Week.iso.string(from: Library.now)
         return Array(Library.weeks.filter { $0.date >= today }.prefix(54))
     }
     var body: some View {
@@ -92,6 +92,7 @@ struct ShareOutSheet: View {
     @AppStorage("family") private var family = ""
     @State private var dealt: [(String, String)] = []
     @State private var newName = ""
+    @FocusState private var typing: Bool
     @State private var rounds = 0
 
     private var names: [String] { family.split(separator: "\n").map(String.init) }
@@ -103,7 +104,7 @@ struct ShareOutSheet: View {
                     ForEach(names, id: \.self) { Text($0) }
                         .onDelete { i in var n = names; n.remove(atOffsets: i); family = n.joined(separator: "\n") }
                     HStack {
-                        TextField("שם", text: $newName).onSubmit(add)
+                        TextField("שם", text: $newName).focused($typing).onSubmit(add)
                         Button("הוספה", action: add).disabled(newName.trimmingCharacters(in: .whitespaces).isEmpty)
                     }
                 }
@@ -141,6 +142,7 @@ struct ShareOutSheet: View {
     private func deal() {
         let pool = topics.shuffled()
         guard !pool.isEmpty else { return }
+        typing = false // שהמקלדת לא תסתיר את החלוקה
         withAnimation { dealt = names.enumerated().map { ($0.element, pool[$0.offset % pool.count].title) } }
         rounds += 1
     }

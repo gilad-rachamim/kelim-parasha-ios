@@ -10,9 +10,21 @@ final class Kit: ObservableObject {
 
     private var folder: URL { FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0] }
 
-    func load(_ week: Week) async {
+    private var site: String {
+        #if DEBUG
+        if let api = ProcessInfo.processInfo.environment["UITEST_API"] { return api }
+        #endif
+        return "https://hakelim.com"
+    }
+
+    /// שמות הקבצים לשבת: בפרשה מחוברת קודם השם המשולב
+    static func files(_ week: Week) -> [String] {
         let names = week.slugs.count > 1 ? [week.slugs.joined(separator: "-"), week.slugs[0]] : week.slugs
-        let files = names.map { "\($0)-\(week.hebrewYear).pdf" }
+        return names.map { "\($0)-\(week.hebrewYear).pdf" }
+    }
+
+    func load(_ week: Week) async {
+        let files = Kit.files(week)
         if let saved = files.map({ folder.appendingPathComponent($0) }).first(where: { FileManager.default.fileExists(atPath: $0.path) }) {
             state = .ready(saved)
         } else {
@@ -20,7 +32,7 @@ final class Kit: ObservableObject {
         }
         // תמיד בודקים אם יש גרסה מתוקנת
         for file in files {
-            guard let url = URL(string: "https://hakelim.com/assets/erka/\(file)") else { continue }
+            guard let url = URL(string: "\(site)/assets/erka/\(file)") else { continue }
             var req = URLRequest(url: url)
             req.cachePolicy = .reloadRevalidatingCacheData
             do {
